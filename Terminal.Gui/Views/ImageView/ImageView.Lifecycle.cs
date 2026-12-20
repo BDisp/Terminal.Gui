@@ -2,6 +2,28 @@ namespace Terminal.Gui.Views;
 
 public partial class ImageView
 {
+    /// <inheritdoc/>
+    protected override void OnSuperViewChanged (ValueChangedEventArgs<View?> args)
+    {
+        base.OnSuperViewChanged (args);
+
+        if (!IsRasterOverlay)
+        {
+            return;
+        }
+
+        if (args.OldValue is { } previous)
+        {
+            previous.DrawComplete -= DrawOverlay;
+            previous.App?.Driver?.GetOutputBuffer ().RemoveRasterImage (RasterImageId);
+        }
+
+        if (args.NewValue is { } current)
+        {
+            current.DrawComplete += DrawOverlay;
+        }
+    }
+
     bool IDesignable.EnableForDesign ()
     {
         // Create a simple gradient test image for the designer
@@ -31,6 +53,11 @@ public partial class ImageView
         if (disposing)
         {
             _disposed = true;
+
+            if (IsRasterOverlay && SuperView is { } target)
+            {
+                target.DrawComplete -= DrawOverlay;
+            }
 
             lock (_renderLock)
             {

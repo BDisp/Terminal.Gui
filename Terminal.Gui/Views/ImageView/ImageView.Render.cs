@@ -50,7 +50,7 @@ public partial class ImageView
         }
 
         _scaledImageRenderKey = null;
-        SetRenderingOverlayVisible (UseBackgroundRendering && _image is { });
+        SetRenderingOverlayVisible (!IsRasterOverlay && UseBackgroundRendering && _image is { });
         SetNeedsDraw ();
     }
 
@@ -183,7 +183,7 @@ public partial class ImageView
                                   visibleSource,
                                   targetSize,
                                   resolution,
-                                  sixelEncoder is { } ? CreateBackgroundEncoder (sixelEncoder) : null,
+                                  sixelEncoder?.CopySettings (),
                                   KittyGraphicsEncoder.GetImageId (RasterImageId));
     }
 
@@ -249,18 +249,6 @@ public partial class ImageView
 
         return new RenderResult (request.Key, scaledImage, cellSize, encodedSixel, encodedKitty, request.Encoder, request.Encoder?.GetPixelsHeight (scaledImage));
     }
-
-    private static SixelEncoder CreateBackgroundEncoder (SixelEncoder encoder) =>
-        new ()
-        {
-            AvoidBottomScroll = encoder.AvoidBottomScroll,
-            Quantizer = new ColorQuantizer
-            {
-                MaxColors = encoder.Quantizer.MaxColors,
-                DistanceAlgorithm = encoder.Quantizer.DistanceAlgorithm,
-                PaletteBuildingAlgorithm = encoder.Quantizer.PaletteBuildingAlgorithm
-            }
-        };
 
     private void ScheduleBackgroundRender (RenderRequest request)
     {
